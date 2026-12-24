@@ -1,7 +1,7 @@
 {
   // Адреса, куди надсилати заявки (CRM, Telegram-бот, пошта). Поки порожньо, форма працює в тестовому режимі.
   const FORM_ENDPOINT = '';
-  const PER_PAGE = 3;
+  const PER_PAGE = 10;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -175,7 +175,7 @@
     const all = PROGRAMS.filter((p) => p.uni === uni && p.level === state.level).length;
     const label = items.length < all ? `${items.length} із ${all} ${all % 10 === 1 && all % 100 !== 11 ? 'спеціальності' : 'спеціальностей'}` : spec(all);
     return `<article class="uni" id="${uni.id}">
-      <div class="photo"><img src="${uni.photo}" alt="${esc(uni.name)}" style="object-position:${uni.photoPosition || '50% 50%'}">
+      <div class="photo"><img loading="lazy" src="${uni.photo}" alt="${esc(uni.name)}" style="object-position:${uni.photoPosition || '50% 50%'}">
         <div class="tags">${[uni.city, ...uni.levels.filter((l) => CARD_LEVELS.includes(l))].map((t) => `<span>${esc(t)}</span>`).join('')}</div>
         <div><h2>${esc(uni.name)}</h2>
           <dl class="facts"><div><dt>Тип</dt><dd>${uni.type}</dd></div><div><dt>Ціна</dt><dd>${uni.price}</dd></div><div><dt>Мова навчання</dt><dd>${uni.language}</dd></div></dl></div></div>
@@ -236,9 +236,17 @@
   }
 
   /* Меню та фільтри на телефоні */
-  function toggleNav(open) { $('nav').classList.toggle('open', open); $('burger').setAttribute('aria-expanded', open); }
+  // Меню на телефоні й планшеті займає весь екран: сторінка під ним не гортається і недоступна з клавіатури
+  function toggleNav(open) {
+    $('nav').classList.toggle('open', open);
+    document.documentElement.classList.toggle('menu-open', open);
+    $('burger').setAttribute('aria-expanded', open);
+    $('burger').setAttribute('aria-label', open ? 'Закрити меню' : 'Відкрити меню');
+    for (const el of document.querySelectorAll('main, .footer')) el.inert = open;
+  }
+  matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) toggleNav(false); });
   $('burger').addEventListener('click', () => toggleNav(!$('nav').classList.contains('open')));
-  $('nav').addEventListener('click', () => toggleNav(false));
+  $('nav').addEventListener('click', (e) => { if (e.target.closest('a')) toggleNav(false); });
   $('filtersToggle').addEventListener('click', () => $('filtersToggle').setAttribute('aria-expanded', $('filters').classList.toggle('open')));
   // Сторінок, на які ведуть ці посилання, ще немає
   document.addEventListener('click', (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
